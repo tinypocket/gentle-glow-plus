@@ -2,10 +2,13 @@ package com.onyx.darie.calin.gentleglowonyxboox.setup;
 
 import android.app.Application;
 import android.content.Context;
+import android.os.Build;
 
 import com.onyx.darie.calin.gentleglowonyxboox.onyx.Frontlight;
 import com.onyx.darie.calin.gentleglowonyxboox.onyx.setup.OnyxSetup;
 import com.onyx.darie.calin.gentleglowonyxboox.schedule.setup.ScheduleDependencies;
+
+import org.lsposed.hiddenapibypass.HiddenApiBypass;
 
 public class GentleGlowApplication extends Application {
     private Dependencies dependencies;
@@ -21,6 +24,10 @@ public class GentleGlowApplication extends Application {
     @Override
     protected void attachBaseContext(Context context) {
         super.attachBaseContext(context);
+        // the Onyx SDK reflects into hidden framework APIs to find and drive the front light
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            HiddenApiBypass.addHiddenApiExemptions("");
+        }
         Frontlight.injectApplicationContext(context);
         dependencies = OnyxSetup.getDependencies(context);
 

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -24,6 +25,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.google.android.flexbox.FlexboxLayout;
+import com.onyx.android.sdk.api.device.brightness.BrightnessController;
 import com.onyx.darie.calin.gentleglowonyxboox.binding.LifecycleAwareSubscription;
 import com.onyx.darie.calin.gentleglowonyxboox.binding.MutuallyExclusiveChoiceGroup;
 import com.onyx.darie.calin.gentleglowonyxboox.light.Brightness;
@@ -86,7 +88,9 @@ public class FrontLightWarmthBrightnessDialog extends Activity {
         if (!light.isDeviceSupported()) {
             disableControls();
             lightSwitch.setEnabled(false);
-            status.setText(getText(R.string.device_not_supported));
+            status.setText(getText(R.string.device_not_supported) + "\n\n" + Build.MODEL
+                    + ", Android " + Build.VERSION.RELEASE
+                    + ", light type " + BrightnessController.getBrightnessType(this));
             return;
         }
 

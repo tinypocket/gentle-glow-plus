@@ -7,8 +7,8 @@ android {
         applicationId "net.tinypocket.gentleglowplus"
         minSdkVersion 28
         targetSdkVersion 35
-        versionCode 600
-        versionName "6.0"
+        versionCode 601
+        versionName "6.1"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         ndk {
@@ -49,6 +49,7 @@ dependencies {
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
 
     implementation('com.onyx.android.sdk:onyxsdk-device:1.2.32')
+    implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:6.1'
 
     implementation 'com.google.code.gson:gson:2.10.1'
 
