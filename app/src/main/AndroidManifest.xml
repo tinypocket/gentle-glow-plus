@@ -94,6 +94,9 @@
             android:exported="true">
         </receiver>
 
+        <receiver android:name=".schedule.LightScheduler$AlarmRefresher"
+            android:exported="false" />
+
         <receiver android:name=".schedule.LightScheduler$RestoreReceiver"
             android:exported="true">
             <intent-filter>

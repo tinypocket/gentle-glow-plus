@@ -7,8 +7,8 @@ android {
         applicationId "net.tinypocket.gentleglowplus"
         minSdkVersion 28
         targetSdkVersion 35
-        versionCode 700
-        versionName "7.0"
+        versionCode 800
+        versionName "8.0"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         ndk {
@@ -35,6 +35,10 @@ android {
         targetCompatibility = 1.8
     }
     namespace 'com.onyx.darie.calin.gentleglowonyxboox'
+    testOptions {
+        // Gson reads java.time fields by reflection, which newer JDKs block by default
+        unitTests.all { jvmArgs '--add-opens', 'java.base/java.time=ALL-UNNAMED' }
+    }
     lint {
         abortOnError false
     }

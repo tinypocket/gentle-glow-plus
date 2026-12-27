@@ -6,6 +6,8 @@ Added: home screen shortcuts for presets. Open the app, pick a preset, tap **+ H
 Also: **New preset**, a **Default** shortcut that follows the schedule's time of day, and one
 location where a chosen preset takes over until you leave (all in the ⋮ menu).
 
+The schedule can follow sunrise and sunset (**Schedule > Sunrise and sunset**), calculated on the device.
+
 It installs alongside the original (app ID `net.tinypocket.gentleglowplus`).
 
 ---

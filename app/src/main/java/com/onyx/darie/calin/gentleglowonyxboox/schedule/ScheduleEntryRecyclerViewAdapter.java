@@ -2,11 +2,13 @@ package com.onyx.darie.calin.gentleglowonyxboox.schedule;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -51,7 +53,8 @@ public class ScheduleEntryRecyclerViewAdapter
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         ScheduleEntry entry = dataset.get(position);
-        holder.timeText.setText(entry.timeOfDay.toString());
+        holder.timeText.setText(entry.label());
+        holder.timeText.setOnClickListener(entry.sun == null ? null : v -> askForOffset(entry));
         holder.lightOnSwitch.setChecked(entry.scheduledLightState.isOn);
         holder.lightConfigurationNameText.setText(
                 entry.scheduledLightState.isOn? entry.scheduledLightState.lightConfigurationNameMain:
@@ -69,7 +72,7 @@ public class ScheduleEntryRecyclerViewAdapter
                 alertDialog.setSingleChoiceItems(arrayAdapter, -1, (dialog, selectedIndex) -> {
                     String item = arrayAdapter.getItem(selectedIndex);
 
-                    ScheduleEntry editedEntry = new ScheduleEntry(entry.timeOfDay, ScheduledLightState.onWithConfiguration(item, selectedIndex));
+                    ScheduleEntry editedEntry = entry.withState(ScheduledLightState.onWithConfiguration(item, selectedIndex));
 
                     lightScheduler.replace(entry.timeOfDay, editedEntry);
                     dataset.set(position, editedEntry);
@@ -83,7 +86,7 @@ public class ScheduleEntryRecyclerViewAdapter
 
                 alertDialog.show();
             } else {
-                ScheduleEntry editedEntry = new ScheduleEntry(entry.timeOfDay, ScheduledLightState.off());
+                ScheduleEntry editedEntry = entry.withState(ScheduledLightState.off());
                 lightScheduler.replace(entry.timeOfDay, editedEntry);
                 dataset.set(position, editedEntry);
                 holder.itemView.post(() -> notifyDataSetChanged());
@@ -101,6 +104,29 @@ public class ScheduleEntryRecyclerViewAdapter
                     ),
                     Toast.LENGTH_SHORT).show();
         });
+    }
+
+    private void askForOffset(ScheduleEntry entry) {
+        EditText input = new EditText(context);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED);
+        input.setText(String.valueOf(entry.offsetMinutes));
+        new AlertDialog.Builder(context)
+                .setTitle("Minutes after " + entry.sun + " (negative = before)")
+                .setView(input)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    try {
+                        int minutes = Integer.parseInt(input.getText().toString().trim());
+                        if (Math.abs(minutes) > 360) return;
+                        lightScheduler.changeOffset(entry, minutes);
+                        dataset.clear();
+                        dataset.addAll(lightScheduler.getSchedule().entries);
+                        notifyDataSetChanged();
+                    } catch (NumberFormatException ignore) {
+                        // nothing entered
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     @Override

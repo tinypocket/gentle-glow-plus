@@ -19,6 +19,13 @@
         android:text="@string/schedule_switch_label"
         />
 
+    <Button
+        android:id="@+id/use_sun_times"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Sunrise and sunset…" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/schedule_recycler_view"
         android:layout_width="match_parent"

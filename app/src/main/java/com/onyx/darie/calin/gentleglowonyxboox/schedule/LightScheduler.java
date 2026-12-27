@@ -18,6 +18,7 @@ import com.onyx.darie.calin.gentleglowonyxboox.setup.GentleGlowApplication;
 import com.onyx.darie.calin.gentleglowonyxboox.shortcut.LocationPreset;
 import com.onyx.darie.calin.gentleglowonyxboox.storage.Storage;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -86,20 +87,19 @@ public class LightScheduler {
     }
 
     private void scheduleAlarmRefresh() {
+        scheduleAlarmRefresh(0, "00:30");
+        scheduleAlarmRefresh(1, "12:00");
+    }
+
+    private void scheduleAlarmRefresh(int id, String time) {
         Intent intent = new Intent(context, AlarmRefresher.class);
         PendingIntent pendingIntent = PendingIntent.getBroadcast(context,
-                0,
+                id,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         alarmManager.setWindow(
                 AlarmManager.RTC,
-                getNextOccurrenceOfTime(LocalTime.parse("04:00"), ZonedDateTime.now())
-                        .toEpochSecond() * 1000,
-                worstCaseAndroidAlarmDelayMinutes * 60 * 1000,
-                pendingIntent);
-        alarmManager.setWindow(
-                AlarmManager.RTC,
-                getNextOccurrenceOfTime(LocalTime.parse("16:00"), ZonedDateTime.now())
+                getNextOccurrenceOfTime(LocalTime.parse(time), ZonedDateTime.now())
                         .toEpochSecond() * 1000,
                 worstCaseAndroidAlarmDelayMinutes * 60 * 1000,
                 pendingIntent);
@@ -147,6 +147,7 @@ public class LightScheduler {
         Schedule schedule = getSchedule();
         Optional<ScheduleEntry> entryOptional = schedule.entries.stream().filter(scheduleEntry -> scheduleEntry.timeOfDay.equals(time)).findFirst();
         if (entryOptional.isPresent()) {
+            removeAlarm(entryOptional.get());
             removeFromStorage(schedule, entryOptional.get());
         }
     }
@@ -165,7 +166,48 @@ public class LightScheduler {
 
     public Schedule getSchedule() {
         Schedule defaultSchedule = dayEveningNight();
-        return storage.loadOrDefault(defaultSchedule).value;
+        return atTodaysSunTimes(storage.loadOrDefault(defaultSchedule).value);
+    }
+
+    /** Moves sunrise/sunset entries to today's clock times in the tablet's time zone. */
+    private Schedule atTodaysSunTimes(Schedule schedule) {
+        SunLocation place = SunLocation.load(context);
+        if (place == null) return schedule;
+        ArrayList<ScheduleEntry> entries = new ArrayList<>();
+        for (ScheduleEntry entry : schedule.entries) {
+            LocalTime sunTime = entry.sun == null ? null : SunTimes.of("sunrise".equals(entry.sun),
+                    LocalDate.now(), place.latitude, place.longitude, ZoneId.systemDefault());
+            entries.add(sunTime == null ? entry : entry.at(sunTime.plusMinutes(entry.offsetMinutes)));
+        }
+        entries.sort(Comparator.comparing(entry -> entry.timeOfDay));
+        return new Schedule(entries, schedule.isOn);
+    }
+
+    /** Replaces the schedule with sunrise = Day, before sunset = Sunset, after sunset = Night. */
+    public void useSunTimes() {
+        Schedule old = getSchedule();
+        for (ScheduleEntry entry : old.entries) {
+            removeAlarm(entry);
+        }
+        ArrayList<ScheduleEntry> entries = new ArrayList<>();
+        entries.add(new ScheduleEntry(LocalTime.of(7, 0), ScheduledLightState.onWithConfiguration("Day", 2), "sunrise", 0));
+        entries.add(new ScheduleEntry(LocalTime.of(18, 0), ScheduledLightState.onWithConfiguration("Sunset", 3), "sunset", -30));
+        entries.add(new ScheduleEntry(LocalTime.of(21, 0), ScheduledLightState.onWithConfiguration("Night", 0), "sunset", 90));
+        storage.save(new Schedule(entries, old.isOn));
+        if (old.isOn) restoreAllAlarms();
+    }
+
+    public void changeOffset(ScheduleEntry changed, int minutes) {
+        Schedule schedule = getSchedule();
+        for (int i = 0; i < schedule.entries.size(); i++) {
+            ScheduleEntry entry = schedule.entries.get(i);
+            if (entry.timeOfDay.equals(changed.timeOfDay)) {
+                removeAlarm(entry);
+                schedule.entries.set(i, new ScheduleEntry(entry.timeOfDay, entry.scheduledLightState, entry.sun, minutes));
+            }
+        }
+        storage.save(schedule);
+        if (schedule.isOn) restoreAllAlarms();
     }
 
     private void removeFromStorage(Schedule schedule, ScheduleEntry entry) {
@@ -288,7 +330,12 @@ public class LightScheduler {
     private PendingIntent getPendingIntent(ScheduleEntry scheduleEntry) {
         return getPendingIntent(intent -> {
             intent.putExtra(ScheduleEntryIntentKey, json.toJson(scheduleEntry));
-        }, scheduleEntry.timeOfDay.toSecondOfDay());
+        }, alarmId(scheduleEntry));
+    }
+
+    private int alarmId(ScheduleEntry entry) {
+        if (entry.sun == null) return entry.timeOfDay.toSecondOfDay();
+        return ("sunrise".equals(entry.sun) ? 100_000 : 200_000) + entry.offsetMinutes;
     }
 
     protected PendingIntent getPendingIntent(Consumer<Intent> intentConfig, int id) {
@@ -351,6 +398,7 @@ public class LightScheduler {
         @Override
         public void onReceive(Context context, Intent intent) {
             LightScheduler scheduler = ((GentleGlowApplication) context.getApplicationContext()).getScheduleDependencies().getLightScheduler();
+            SunLocation.refresh(context);
             scheduler.restoreAllAlarms();
         }
     }
