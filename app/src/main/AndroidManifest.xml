@@ -59,6 +59,13 @@
             android:label="@string/schedule_activity_title"
             android:theme="@style/Theme_Dialog"/>
 
+        <activity
+            android:name="com.onyx.darie.calin.gentleglowonyxboox.shortcut.ApplyPresetActivity"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:exported="false"/>
+
         <service
             android:name="com.onyx.darie.calin.gentleglowonyxboox.QuickSettingsTile"
             android:icon="@drawable/ic_light_on"

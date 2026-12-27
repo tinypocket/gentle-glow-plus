@@ -22,5 +22,8 @@ public interface Light {
 
     void toggleOnOff();
 
+    /** Makes the next brightness/warmth request write to the device even if it repeats the last one. */
+    default void forgetLastOutput() {}
+
     boolean isOn();
 }

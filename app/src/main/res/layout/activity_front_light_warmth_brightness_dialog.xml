@@ -258,6 +258,13 @@
                 tools:visibility="gone" />
 
             <Button
+                android:id="@+id/add_shortcut_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/add_shortcut"
+                android:visibility="gone" />
+
+            <Button
                 android:id="@+id/replace_with_preset_button"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

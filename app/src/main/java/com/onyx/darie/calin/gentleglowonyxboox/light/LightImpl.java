@@ -190,6 +190,11 @@ public class LightImpl<TNativeOutput> implements Light{
         nativeLightController.toggleOnOff();
     }
 
+    @Override
+    public void forgetLastOutput() {
+        output = null;
+    }
+
     public boolean isOn() {
         return nativeLightController.isOn();
     }

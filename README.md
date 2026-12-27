@@ -1,3 +1,12 @@
+# Gentle Glow Plus
+
+A fork of [Gentle Glow](https://github.com/calin-darie/gentle-glow-onyx-boox) by calin-darie (MIT).
+
+Added: home screen shortcuts for presets. Open the app, pick a preset, tap **+ Home**.
+It installs alongside the original (app ID `net.tinypocket.gentleglowplus`).
+
+---
+
 # Gentle Glow for Onyx BOOX
 
 [<img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png' height="80px"/>](https://play.google.com/store/apps/details?id=com.onyx.darie.calin.gentleglowonyxboox)

@@ -21,6 +21,7 @@ import android.widget.RadioGroup;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.google.android.flexbox.FlexboxLayout;
 import com.onyx.darie.calin.gentleglowonyxboox.binding.LifecycleAwareSubscription;
@@ -35,6 +36,7 @@ import com.onyx.darie.calin.gentleglowonyxboox.onyx.Frontlight;
 import com.onyx.darie.calin.gentleglowonyxboox.schedule.LightScheduler;
 import com.onyx.darie.calin.gentleglowonyxboox.schedule.ScheduleActivity;
 import com.onyx.darie.calin.gentleglowonyxboox.setup.GentleGlowApplication;
+import com.onyx.darie.calin.gentleglowonyxboox.shortcut.PresetShortcuts;
 import com.onyx.darie.calin.gentleglowonyxboox.util.MutuallyExclusiveChoice;
 
 import java.util.stream.Collectors;
@@ -55,6 +57,7 @@ public class FrontLightWarmthBrightnessDialog extends Activity {
     Button increaseWarmthButton;
     EditText name;
     Button replaceWithPreset;
+    Button addShortcut;
     Button goToPermissions;
     ImageButton openProfilesMoreMenu;
     Switch lightSwitch;
@@ -114,6 +117,7 @@ public class FrontLightWarmthBrightnessDialog extends Activity {
         replaceWithPreset = findViewById(R.id.replace_with_preset_button);
         openProfilesMoreMenu = findViewById(R.id.open_profiles_more_menu_button);
         goToPermissions = findViewById(R.id.permissions_button);
+        addShortcut = findViewById(R.id.add_shortcut_button);
         lightSwitch = findViewById(R.id.light_switch);
     }
 
@@ -146,6 +150,30 @@ public class FrontLightWarmthBrightnessDialog extends Activity {
         bindLightSwitch();
 
         bindScheduleSwitch();
+
+        bindAddShortcut();
+    }
+
+    private void bindAddShortcut() {
+        addShortcut.setVisibility(View.VISIBLE);
+        addShortcut.setOnClickListener(v -> {
+            MutuallyExclusiveChoice<LightConfiguration> choice = lightConfigurationEditor.getLightConfigurationChoice();
+            if (!choice.hasChoice()) {
+                status.setText(R.string.external_change_status);
+                return;
+            }
+            if (!PresetShortcuts.pin(this, choice.getSelectedIndex(), choice.getSelected().name)) {
+                Toast.makeText(this, R.string.shortcuts_not_supported, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (lightConfigurationEditor != null && lightConfigurationEditor.getLightConfigurationChoice() != null) {
+            PresetShortcuts.refresh(this, lightConfigurationEditor.getLightConfigurationChoice().getChoices());
+        }
     }
 
     private final static int GET_PERMISSIONS_REQUEST = 1;

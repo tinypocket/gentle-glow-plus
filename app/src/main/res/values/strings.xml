@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Gentle Glow: Onyx BOOX</string>
-    <string name="tile_name">Gentle Glow</string>
+    <string name="app_name">Gentle Glow Plus</string>
+    <string name="tile_name">Gentle Glow Plus</string>
     <string name="warmth">Warmth:</string>
     <string name="brightness">Brightness:</string>
     <string name="increase_brightness_by_1">Increase brightness by 1</string>
@@ -32,4 +32,6 @@
     <string name="item_removed">Item removed: %s</string>
     <string name="schedule_transition_completed">Scheduled transition completed.</string>
     <string name="schedule_entry_light_off">Light Off</string>
+    <string name="add_shortcut">+ Home</string>
+    <string name="shortcuts_not_supported">This home screen does not accept shortcuts from apps.</string>
 </resources>
