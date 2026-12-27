@@ -1,8 +1,10 @@
 package com.onyx.darie.calin.gentleglowonyxboox.schedule;
 
 import android.app.AlertDialog;
+import android.app.TimePickerDialog;
 import android.content.Context;
 import android.text.InputType;
+import android.text.format.DateFormat;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,6 +21,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.onyx.darie.calin.gentleglowonyxboox.R;
 import com.onyx.darie.calin.gentleglowonyxboox.light.LightConfigurationEditor;
 
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.stream.Collectors;
@@ -54,7 +57,7 @@ public class ScheduleEntryRecyclerViewAdapter
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         ScheduleEntry entry = dataset.get(position);
         holder.timeText.setText(entry.label());
-        holder.timeText.setOnClickListener(entry.sun == null ? null : v -> askForOffset(entry));
+        holder.timeText.setOnClickListener(v -> askHowToTime(entry));
         holder.lightOnSwitch.setChecked(entry.scheduledLightState.isOn);
         holder.lightConfigurationNameText.setText(
                 entry.scheduledLightState.isOn? entry.scheduledLightState.lightConfigurationNameMain:
@@ -106,27 +109,58 @@ public class ScheduleEntryRecyclerViewAdapter
         });
     }
 
-    private void askForOffset(ScheduleEntry entry) {
+    /** Exact clock time, or (once a location is set) relative to sunrise or sunset. */
+    private void askHowToTime(ScheduleEntry entry) {
+        if (SunLocation.load(context) == null) {
+            askForExactTime(entry);
+            return;
+        }
+        String[] choices = {"Exact time", "Relative to sunrise", "Relative to sunset"};
+        new AlertDialog.Builder(context)
+                .setTitle(entry.label())
+                .setItems(choices, (dialog, which) -> {
+                    if (which == 0) askForExactTime(entry);
+                    else askForOffset(entry, which == 1 ? "sunrise" : "sunset");
+                })
+                .show();
+    }
+
+    private void askForExactTime(ScheduleEntry entry) {
+        new TimePickerDialog(context,
+                (picker, hour, minute) -> retime(entry, LocalTime.of(hour, minute), null, 0),
+                entry.timeOfDay.getHour(),
+                entry.timeOfDay.getMinute(),
+                DateFormat.is24HourFormat(context))
+                .show();
+    }
+
+    private void askForOffset(ScheduleEntry entry, String sun) {
         EditText input = new EditText(context);
         input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED);
-        input.setText(String.valueOf(entry.offsetMinutes));
+        input.setText(String.valueOf(sun.equals(entry.sun) ? entry.offsetMinutes : 0));
         new AlertDialog.Builder(context)
-                .setTitle("Minutes after " + entry.sun + " (negative = before)")
+                .setTitle("Minutes after " + sun + " (negative = before)")
                 .setView(input)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     try {
                         int minutes = Integer.parseInt(input.getText().toString().trim());
-                        if (Math.abs(minutes) > 360) return;
-                        lightScheduler.changeOffset(entry, minutes);
-                        dataset.clear();
-                        dataset.addAll(lightScheduler.getSchedule().entries);
-                        notifyDataSetChanged();
+                        if (Math.abs(minutes) <= 360) retime(entry, null, sun, minutes);
                     } catch (NumberFormatException ignore) {
                         // nothing entered
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    private void retime(ScheduleEntry entry, LocalTime exactTime, String sun, int offsetMinutes) {
+        if (!lightScheduler.retime(entry, exactTime, sun, offsetMinutes)) {
+            Toast.makeText(context, "Another entry is already at that time.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        dataset.clear();
+        dataset.addAll(lightScheduler.getSchedule().entries);
+        notifyDataSetChanged();
     }
 
     @Override

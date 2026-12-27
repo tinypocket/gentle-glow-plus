@@ -197,17 +197,38 @@ public class LightScheduler {
         if (old.isOn) restoreAllAlarms();
     }
 
-    public void changeOffset(ScheduleEntry changed, int minutes) {
+    /**
+     * Moves an entry to an exact time (sun == null) or to an offset from sunrise or sunset.
+     * Returns false, changing nothing, if another entry is already at the resulting time.
+     */
+    public boolean retime(ScheduleEntry changed, LocalTime exactTime, String sun, int offsetMinutes) {
         Schedule schedule = getSchedule();
-        for (int i = 0; i < schedule.entries.size(); i++) {
-            ScheduleEntry entry = schedule.entries.get(i);
-            if (entry.timeOfDay.equals(changed.timeOfDay)) {
-                removeAlarm(entry);
-                schedule.entries.set(i, new ScheduleEntry(entry.timeOfDay, entry.scheduledLightState, entry.sun, minutes));
-            }
+        LocalTime time = exactTime;
+        if (sun != null) {
+            SunLocation place = SunLocation.load(context);
+            if (place == null) return false;
+            LocalTime sunTime = SunTimes.of("sunrise".equals(sun), LocalDate.now(),
+                    place.latitude, place.longitude, ZoneId.systemDefault());
+            if (sunTime == null) return false;
+            time = sunTime.plusMinutes(offsetMinutes);
         }
+        int position = -1;
+        for (int i = 0; i < schedule.entries.size(); i++) {
+            LocalTime other = schedule.entries.get(i).timeOfDay;
+            if (other.equals(changed.timeOfDay)) position = i;
+            else if (other.equals(time)) return false;
+        }
+        if (position < 0) return false;
+        ScheduleEntry old = schedule.entries.get(position);
+        removeAlarm(old);
+        schedule.entries.set(position, new ScheduleEntry(time, old.scheduledLightState, sun, offsetMinutes));
+        schedule.entries.sort(Comparator.comparing(entry -> entry.timeOfDay));
         storage.save(schedule);
-        if (schedule.isOn) restoreAllAlarms();
+        if (schedule.isOn) {
+            restoreAllAlarms();
+            restoreScheduledLight(getSchedule());
+        }
+        return true;
     }
 
     private void removeFromStorage(Schedule schedule, ScheduleEntry entry) {

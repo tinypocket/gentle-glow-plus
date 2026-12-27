@@ -7,8 +7,8 @@ android {
         applicationId "net.tinypocket.gentleglowplus"
         minSdkVersion 28
         targetSdkVersion 35
-        versionCode 800
-        versionName "8.0"
+        versionCode 810
+        versionName "8.1"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         ndk {
