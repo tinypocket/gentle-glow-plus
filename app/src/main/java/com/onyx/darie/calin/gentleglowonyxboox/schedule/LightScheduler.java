@@ -15,6 +15,7 @@ import com.onyx.darie.calin.gentleglowonyxboox.light.Light;
 import com.onyx.darie.calin.gentleglowonyxboox.light.LightConfiguration;
 import com.onyx.darie.calin.gentleglowonyxboox.light.LightConfigurationEditor;
 import com.onyx.darie.calin.gentleglowonyxboox.setup.GentleGlowApplication;
+import com.onyx.darie.calin.gentleglowonyxboox.shortcut.LocationPreset;
 import com.onyx.darie.calin.gentleglowonyxboox.storage.Storage;
 
 import java.time.LocalTime;
@@ -64,6 +65,15 @@ public class LightScheduler {
         return new Schedule(entries, false);
     }
 
+    /** Starting point until the times are edited on the Schedule screen. */
+    private Schedule dayEveningNight() {
+        ArrayList<ScheduleEntry> entries = new ArrayList<>();
+        entries.add(new ScheduleEntry(LocalTime.of(7, 0), ScheduledLightState.onWithConfiguration("Day", 2)));
+        entries.add(new ScheduleEntry(LocalTime.of(18, 0), ScheduledLightState.onWithConfiguration("Sunset", 3)));
+        entries.add(new ScheduleEntry(LocalTime.of(21, 0), ScheduledLightState.onWithConfiguration("Night", 0)));
+        return new Schedule(entries, false);
+    }
+
     public void turnOn() {
         Schedule oldSchedule = getSchedule();
         Schedule newSchedule = new Schedule(oldSchedule.entries, true);
@@ -108,15 +118,19 @@ public class LightScheduler {
         if (!schedule.isOn) return;
         if (schedule.entries.isEmpty()) return;
 
-        Optional<ScheduleEntry> currentEntry = schedule.entries.stream()
-                .filter(e -> e.timeOfDay.compareTo(LocalTime.now()) <= 0)
-                .max(scheduleEntryComparatorByTime);
+        if (new LocationPreset(context).isInside()) return;
 
-        ScheduleEntry entryToApply = currentEntry.isPresent() ?
-                currentEntry.get() :
-                schedule.entries.get(schedule.entries.size() - 1);
+        apply(entryFor(LocalTime.now()));
+    }
 
-        apply(entryToApply);
+    /** The entry in force at a time of day, whether or not the schedule is switched on. */
+    public ScheduleEntry entryFor(LocalTime time) {
+        Schedule schedule = getSchedule();
+        if (schedule.entries.isEmpty()) return null;
+        return schedule.entries.stream()
+                .filter(e -> e.timeOfDay.compareTo(time) <= 0)
+                .max(scheduleEntryComparatorByTime)
+                .orElse(schedule.entries.get(schedule.entries.size() - 1));
     }
 
     public boolean add(ScheduleEntry scheduleEntry) {
@@ -150,7 +164,7 @@ public class LightScheduler {
     }
 
     public Schedule getSchedule() {
-        Schedule defaultSchedule = defaultScheduleFromSunsetTime(LocalTime.parse("18:30"));
+        Schedule defaultSchedule = dayEveningNight();
         return storage.loadOrDefault(defaultSchedule).value;
     }
 

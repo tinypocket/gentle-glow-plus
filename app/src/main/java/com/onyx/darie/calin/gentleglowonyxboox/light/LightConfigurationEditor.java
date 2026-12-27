@@ -18,6 +18,8 @@ public interface LightConfigurationEditor {
 
     PublishSubject<LightConfiguration> getReplaceCurrentLightConfigurationRequest$();
 
+    PublishSubject<LightConfiguration> getAddLightConfigurationRequest$();
+
     MutuallyExclusiveChoice<LightConfiguration> getLightConfigurationChoice();
 
     Stream<LightConfiguration> getPresetsToReplaceCurrent();

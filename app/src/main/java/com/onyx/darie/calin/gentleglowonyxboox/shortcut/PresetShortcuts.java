@@ -27,6 +27,20 @@ public class PresetShortcuts {
         return manager.requestPinShortcut(build(context, index, name), null);
     }
 
+    /** Asks the launcher to pin the shortcut that follows the time of day and location. */
+    public static boolean pinDefault(Context context) {
+        ShortcutManager manager = context.getSystemService(ShortcutManager.class);
+        if (manager == null || !manager.isRequestPinShortcutSupported()) return false;
+        Intent intent = new Intent(context, ApplyPresetActivity.class)
+                .setAction(Intent.ACTION_VIEW)
+                .putExtra(ApplyPresetActivity.EXTRA_PRESET_INDEX, ApplyPresetActivity.DEFAULT_PRESET);
+        return manager.requestPinShortcut(new ShortcutInfo.Builder(context, "default")
+                .setShortLabel("Default")
+                .setIcon(icon("\u2605"))
+                .setIntent(intent)
+                .build(), null);
+    }
+
     /** Keeps the labels and icons of already pinned shortcuts in step with renamed presets. */
     public static void refresh(Context context, LightConfiguration[] presets) {
         ShortcutManager manager = context.getSystemService(ShortcutManager.class);

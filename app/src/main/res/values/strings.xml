@@ -34,4 +34,8 @@
     <string name="schedule_entry_light_off">Light Off</string>
     <string name="add_shortcut">+ Home</string>
     <string name="shortcuts_not_supported">This home screen does not accept shortcuts from apps.</string>
+    <string name="new_preset">New preset…</string>
+    <string name="new_preset_hint">Name, e.g. Church</string>
+    <string name="add_default_shortcut">Add Default shortcut</string>
+    <string name="location_preset">Use this preset at a place…</string>
 </resources>

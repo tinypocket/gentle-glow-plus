@@ -3,6 +3,9 @@
 A fork of [Gentle Glow](https://github.com/calin-darie/gentle-glow-onyx-boox) by calin-darie (MIT).
 
 Added: home screen shortcuts for presets. Open the app, pick a preset, tap **+ Home**.
+Also: **New preset**, a **Default** shortcut that follows the schedule's time of day, and one
+location where a chosen preset takes over until you leave (all in the ⋮ menu).
+
 It installs alongside the original (app ID `net.tinypocket.gentleglowplus`).
 
 ---

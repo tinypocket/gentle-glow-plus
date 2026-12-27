@@ -40,6 +40,11 @@ public class LightConfigurationEditorImpl<TNativeOutput> implements LightConfigu
         return replaceCurrentLightConfigurationRequest$;
     }
 
+    @Override
+    public PublishSubject<LightConfiguration> getAddLightConfigurationRequest$() {
+        return addLightConfigurationRequest$;
+    }
+
     public MutuallyExclusiveChoice<LightConfiguration> getLightConfigurationChoice() {
         return lightConfigurationChoice;
     }
@@ -68,7 +73,7 @@ public class LightConfigurationEditorImpl<TNativeOutput> implements LightConfigu
                         setupBrightnessAndWarmthBinding(),
                         setupChooseCurrentLightConfiguration(),
                         setupRenameCurrentLightConfiguration(),
-                        setupReplaceCurrentLightConfiguration()
+                        Observable.merge(setupReplaceCurrentLightConfiguration(), setupAddLightConfiguration())
                 )
                 .startWithItem(restoreState())
                 .distinctUntilChanged()
@@ -139,6 +144,11 @@ public class LightConfigurationEditorImpl<TNativeOutput> implements LightConfigu
                                 configuration.getSelected().brightnessAndWarmth));
     }
 
+    private Observable<MutuallyExclusiveChoice<LightConfiguration>> setupAddLightConfiguration() {
+        return addLightConfigurationRequest$
+                .map(added -> getLightConfigurationChoice().cloneAndAppend(added));
+    }
+
     private @NonNull Observable<MutuallyExclusiveChoice<LightConfiguration>> setupChooseCurrentLightConfiguration() {
         return chooseCurrentLightConfigurationRequest$
                 .map(index -> getLightConfigurationChoice().cloneAndSelect(index))
@@ -168,6 +178,8 @@ public class LightConfigurationEditorImpl<TNativeOutput> implements LightConfigu
     private final PublishSubject<Integer> stopEditingCurrentLightConfigurationByBindingToCurrentBrightnessAndWarmthRequest$ = PublishSubject.create();
     private final PublishSubject<String> renameCurrentLightConfigurationRequest$ = PublishSubject.create();
     private final PublishSubject<LightConfiguration> replaceCurrentLightConfigurationRequest$ = PublishSubject.create();
+
+    private final PublishSubject<LightConfiguration> addLightConfigurationRequest$ = PublishSubject.create();
 
     private final LightImpl<TNativeOutput> light;
     private final Storage<LightConfigurationChoice> storage;

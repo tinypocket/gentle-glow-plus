@@ -27,6 +27,15 @@ public class MutuallyExclusiveChoice<T> {
         return clone;
     }
 
+    /** A copy with one more choice at the end, already selected. */
+    public MutuallyExclusiveChoice<T> cloneAndAppend(T added) {
+        MutuallyExclusiveChoice<T> clone = Clone();
+        clone.choices = Arrays.copyOf(choices, choices.length + 1);
+        clone.choices[choices.length] = added;
+        clone.selectedIndex = choices.length;
+        return clone;
+    }
+
     public MutuallyExclusiveChoice<T> cloneAndSelect(Integer index) {
         MutuallyExclusiveChoice<T> clone = Clone();
         clone.selectedIndex = index;

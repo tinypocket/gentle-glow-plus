@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.InputFilter;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.MenuInflater;
@@ -38,6 +39,7 @@ import com.onyx.darie.calin.gentleglowonyxboox.onyx.Frontlight;
 import com.onyx.darie.calin.gentleglowonyxboox.schedule.LightScheduler;
 import com.onyx.darie.calin.gentleglowonyxboox.schedule.ScheduleActivity;
 import com.onyx.darie.calin.gentleglowonyxboox.setup.GentleGlowApplication;
+import com.onyx.darie.calin.gentleglowonyxboox.shortcut.LocationDialog;
 import com.onyx.darie.calin.gentleglowonyxboox.shortcut.PresetShortcuts;
 import com.onyx.darie.calin.gentleglowonyxboox.util.MutuallyExclusiveChoice;
 
@@ -384,7 +386,27 @@ public class FrontLightWarmthBrightnessDialog extends Activity {
                                     PopupMenu popup = new PopupMenu(context, view);
                                     popup.setGravity(Gravity.END);
                                     popup.setOnMenuItemClickListener(item -> {
-                                        if (item.getItemId() == R.id.restore_onyx_sliders) {
+                                        if (item.getItemId() == R.id.new_preset) {
+                                            askForNewPreset();
+                                            return true;
+                                        }
+                                        else if (item.getItemId() == R.id.add_default_shortcut) {
+                                            if (!PresetShortcuts.pinDefault(context)) {
+                                                Toast.makeText(context, R.string.shortcuts_not_supported, Toast.LENGTH_LONG).show();
+                                            }
+                                            return true;
+                                        }
+                                        else if (item.getItemId() == R.id.location_preset) {
+                                            MutuallyExclusiveChoice<LightConfiguration> choice = lightConfigurationEditor.getLightConfigurationChoice();
+                                            if (!choice.hasChoice()) {
+                                                status.setText(R.string.external_change_status);
+                                            } else {
+                                                LocationDialog.show(FrontLightWarmthBrightnessDialog.this,
+                                                        choice.getSelectedIndex(), choice.getSelected().name);
+                                            }
+                                            return true;
+                                        }
+                                        else if (item.getItemId() == R.id.restore_onyx_sliders) {
                                             light.getRestoreExternallySetLedOutput$().onNext(0);
                                             return true;
                                         }
@@ -401,8 +423,34 @@ public class FrontLightWarmthBrightnessDialog extends Activity {
         getApplication().registerActivityLifecycleCallbacks(subscription);
     }
 
+    private void askForNewPreset() {
+        final EditText input = new EditText(this);
+        input.setHint(R.string.new_preset_hint);
+        input.setSingleLine();
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(11)});
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.new_preset)
+                .setView(input)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    String newName = input.getText().toString().trim();
+                    if (newName.isEmpty()) return;
+                    name.clearFocus();
+                    lightConfigurationEditor.getAddLightConfigurationRequest$().onNext(new LightConfiguration(
+                            newName,
+                            new BrightnessAndWarmth(
+                                    new Brightness(brightness.getProgress()),
+                                    new Warmth(warmth.getProgress()))));
+                    lightConfigurationEditor.getStartEditingCurrentLightConfigurationByBindingToCurrentBrightnessAndWarmthRequest$().onNext(0);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     private void updateRadioButtons(MutuallyExclusiveChoice<LightConfiguration> lightConfigurationMutuallyExclusiveChoice) {
         final LightConfiguration[] choices = lightConfigurationMutuallyExclusiveChoice.getChoices();
+        while (radioButtonCount < choices.length) {
+            addRadioButton();
+        }
         for (int index = 0; index < choices.length; index++) {
             final LightConfiguration choice = choices[index];
             lightConfigurations.setTextForIndex(index, choice.name);
@@ -411,16 +459,20 @@ public class FrontLightWarmthBrightnessDialog extends Activity {
     }
 
     private void initRadioButtons() {
-        for (int index = 0; index < LightConfiguration.getPresets().length; index++) {
-            final RadioButton radioButton = new RadioButton(this);
-            radioButton.setId(View.generateViewId());
-            RadioGroup.LayoutParams layout = new RadioGroup.LayoutParams(FlexboxLayout.LayoutParams.WRAP_CONTENT, RadioGroup.LayoutParams.WRAP_CONTENT, 1);
-            layout.setMargins(-10, 16, 10,  16);
-            radioButton.setLayoutParams(layout);
-            lightConfigurations.add(radioButton);
-            ((FlexboxLayout) findViewById(R.id.namedSettingsLayout)).addView(radioButton);
-        }
         updateRadioButtons(lightConfigurationEditor.getLightConfigurationChoice());
+    }
+
+    private int radioButtonCount;
+
+    private void addRadioButton() {
+        final RadioButton radioButton = new RadioButton(this);
+        radioButton.setId(View.generateViewId());
+        RadioGroup.LayoutParams layout = new RadioGroup.LayoutParams(FlexboxLayout.LayoutParams.WRAP_CONTENT, RadioGroup.LayoutParams.WRAP_CONTENT, 1);
+        layout.setMargins(-10, 16, 10,  16);
+        radioButton.setLayoutParams(layout);
+        lightConfigurations.add(radioButton);
+        ((FlexboxLayout) findViewById(R.id.namedSettingsLayout)).addView(radioButton);
+        radioButtonCount++;
     }
 
 
