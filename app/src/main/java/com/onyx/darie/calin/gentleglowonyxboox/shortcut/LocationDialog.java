@@ -32,15 +32,15 @@ public class LocationDialog {
 
         EditText input = new EditText(activity);
         input.setInputType(InputType.TYPE_CLASS_TEXT);
-        input.setHint("latitude, longitude");
-        input.setText(location.coordinates());
+        input.setHint("address, or latitude, longitude");
+        input.setText(location.coordinates(presetIndex));
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("Use \"" + presetName + "\" at this place")
                 .setView(input)
                 .setPositiveButton("Save", null)
                 .setNeutralButton("Here", null)
-                .setNegativeButton("Turn off", (d, which) -> location.disable())
+                .setNegativeButton("Turn off", (d, which) -> location.disable(presetIndex))
                 .create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
@@ -58,19 +58,10 @@ public class LocationDialog {
                 Toast.makeText(activity, "Location permission missing.", Toast.LENGTH_LONG).show();
             }
         });
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            try {
-                String[] parts = input.getText().toString().split(",");
-                double latitude = Double.parseDouble(parts[0].trim());
-                double longitude = Double.parseDouble(parts[1].trim());
-                if (parts.length != 2 || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
-                    throw new NumberFormatException();
-                }
-                location.enable(latitude, longitude, presetIndex);
-                dialog.dismiss();
-            } catch (NumberFormatException | ArrayIndexOutOfBoundsException bad) {
-                Toast.makeText(activity, "Enter as: 47.61, -122.33", Toast.LENGTH_LONG).show();
-            }
-        });
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v ->
+                PlaceInput.use(activity, input, (latitude, longitude) -> {
+                    location.enable(latitude, longitude, presetIndex);
+                    dialog.dismiss();
+                }));
     }
 }

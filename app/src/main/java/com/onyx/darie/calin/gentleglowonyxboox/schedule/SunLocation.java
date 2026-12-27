@@ -21,20 +21,22 @@ public class SunLocation {
         return new SunLocation(preferences.getFloat("latitude", 0), preferences.getFloat("longitude", 0));
     }
 
-    public static void save(Context context, double latitude, double longitude) {
+    public static void save(Context context, double latitude, double longitude, boolean followTablet) {
         context.getSharedPreferences("sun", Context.MODE_PRIVATE).edit()
                 .putFloat("latitude", (float) latitude)
                 .putFloat("longitude", (float) longitude)
+                .putBoolean("follow", followTablet)
                 .apply();
     }
 
     /** Follows the tablet when location is allowed and on; otherwise the saved place stays. */
     public static void refresh(Context context) {
-        if (load(context) == null) return;
+        if (load(context) == null
+                || !context.getSharedPreferences("sun", Context.MODE_PRIVATE).getBoolean("follow", false)) return;
         try {
             LocationServices.getFusedLocationProviderClient(context).getLastLocation()
                     .addOnSuccessListener(here -> {
-                        if (here != null) save(context, here.getLatitude(), here.getLongitude());
+                        if (here != null) save(context, here.getLatitude(), here.getLongitude(), true);
                     });
         } catch (SecurityException ignore) {
             // no permission: keep the saved place

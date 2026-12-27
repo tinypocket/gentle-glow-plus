@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
+import com.onyx.darie.calin.gentleglowonyxboox.shortcut.PlaceInput;
 
 import com.onyx.darie.calin.gentleglowonyxboox.R;
 import com.onyx.darie.calin.gentleglowonyxboox.light.LightConfigurationEditor;
@@ -44,7 +45,7 @@ public class ScheduleActivity extends Activity {
 
     private void askForSunLocation() {
         EditText input = new EditText(this);
-        input.setHint("latitude, longitude");
+        input.setHint("address, or latitude, longitude");
         SunLocation saved = SunLocation.load(this);
         if (saved != null) input.setText(saved.latitude + ", " + saved.longitude);
 
@@ -57,23 +58,19 @@ public class ScheduleActivity extends Activity {
                 .create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> fillInHere(input));
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            try {
-                String[] parts = input.getText().toString().split(",");
-                double latitude = Double.parseDouble(parts[0].trim());
-                double longitude = Double.parseDouble(parts[1].trim());
-                if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) throw new NumberFormatException();
-                SunLocation.save(this, latitude, longitude);
-                lightScheduler.useSunTimes();
-                scheduleEntries.clear();
-                scheduleEntries.addAll(lightScheduler.getSchedule().entries);
-                scheduleEntryRecyclerViewAdapter.notifyDataSetChanged();
-                dialog.dismiss();
-            } catch (NumberFormatException | ArrayIndexOutOfBoundsException bad) {
-                Toast.makeText(this, "Enter as: 47.61, -122.33", Toast.LENGTH_LONG).show();
-            }
-        });
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v ->
+                PlaceInput.use(this, input, (latitude, longitude) -> {
+                    // only a location taken from the tablet keeps following it
+                    SunLocation.save(this, latitude, longitude, input.getText().toString().equals(hereText));
+                    lightScheduler.useSunTimes();
+                    scheduleEntries.clear();
+                    scheduleEntries.addAll(lightScheduler.getSchedule().entries);
+                    scheduleEntryRecyclerViewAdapter.notifyDataSetChanged();
+                    dialog.dismiss();
+                }));
     }
+
+    private String hereText;
 
     private void fillInHere(EditText input) {
         if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
@@ -87,7 +84,8 @@ public class ScheduleActivity extends Activity {
                         if (here == null) {
                             Toast.makeText(this, "No location. Are Location and Wi-Fi on?", Toast.LENGTH_LONG).show();
                         } else {
-                            input.setText(here.getLatitude() + ", " + here.getLongitude());
+                            hereText = here.getLatitude() + ", " + here.getLongitude();
+                            input.setText(hereText);
                         }
                     });
         } catch (SecurityException ignore) {
