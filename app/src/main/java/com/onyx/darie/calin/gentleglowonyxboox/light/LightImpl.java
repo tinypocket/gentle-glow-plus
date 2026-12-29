@@ -5,6 +5,8 @@ import android.content.Intent;
 import com.onyx.darie.calin.gentleglowonyxboox.storage.Storage;
 import com.onyx.darie.calin.gentleglowonyxboox.util.Result;
 
+import java.util.function.UnaryOperator;
+
 import io.reactivex.rxjava3.annotations.NonNull;
 import io.reactivex.rxjava3.core.BackpressureStrategy;
 import io.reactivex.rxjava3.core.Flowable;
@@ -31,6 +33,13 @@ public class LightImpl<TNativeOutput> implements Light{
     }
 
     private final Observable<TNativeOutput> nativeOutput$;
+
+    /** Auto color: may swap the asked-for warmth for another one. */
+    private UnaryOperator<BrightnessAndWarmth> colorAdjustment = UnaryOperator.identity();
+
+    public void setColorAdjustment(UnaryOperator<BrightnessAndWarmth> colorAdjustment) {
+        this.colorAdjustment = colorAdjustment;
+    }
 
     public Observable<Boolean> isOn$() { return nativeLightController.isOn$(); }
 
@@ -113,6 +122,16 @@ public class LightImpl<TNativeOutput> implements Light{
                     boolean isExternal = !
                             adapter.toNativeOutput(lastSetBrightnessAndWarmth)
                             .equals(nativeOutput);
+                    if (isExternal && lastSetBrightnessAndWarmth != null) {
+                        BrightnessAndWarmth adjusted = colorAdjustment.apply(lastSetBrightnessAndWarmth);
+                        // auto color moved the warmth: still our own light, not someone else's change
+                        if (!adjusted.equals(lastSetBrightnessAndWarmth) && adapter.sameBrightness(
+                                adapter.toNativeOutput(lastSetBrightnessAndWarmth), nativeOutput)) {
+                            lastSetBrightnessAndWarmth = adjusted;
+                            output = nativeOutput;
+                            return new BrightnessAndWarmthState(false, adjusted);
+                        }
+                    }
                     if (isExternal) {
                         output = nativeOutput;
                         saveExternallySetLedOutput(nativeOutput);
@@ -172,7 +191,8 @@ public class LightImpl<TNativeOutput> implements Light{
     private Flowable<BrightnessAndWarmth> getSetBrightnessAndWarmthResponse$() {
         return setBrightnessAndWarmthRequest$
                 .toFlowable(BackpressureStrategy.LATEST)
-                .concatMapEager(brightnessAndWarmth -> {
+                .concatMapEager(asked -> {
+                    BrightnessAndWarmth brightnessAndWarmth = colorAdjustment.apply(asked);
                     BrightnessAndWarmth oldBrightnessAndWarmth = lastSetBrightnessAndWarmth;
                     lastSetBrightnessAndWarmth = brightnessAndWarmth;
                     TNativeOutput output = adapter.toNativeOutput(brightnessAndWarmth);

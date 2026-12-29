@@ -38,4 +38,5 @@
     <string name="new_preset_hint">Name, e.g. Church</string>
     <string name="add_default_shortcut">Add Default shortcut</string>
     <string name="location_preset">Use this preset at a place…</string>
+    <string name="auto_color">Auto color</string>
 </resources>

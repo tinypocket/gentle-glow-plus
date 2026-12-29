@@ -4,6 +4,7 @@ import android.app.Application;
 import android.content.Context;
 import android.os.Build;
 
+import com.onyx.darie.calin.gentleglowonyxboox.autocolor.AutoColor;
 import com.onyx.darie.calin.gentleglowonyxboox.onyx.Frontlight;
 import com.onyx.darie.calin.gentleglowonyxboox.onyx.setup.OnyxSetup;
 import com.onyx.darie.calin.gentleglowonyxboox.schedule.setup.ScheduleDependencies;
@@ -32,5 +33,12 @@ public class GentleGlowApplication extends Application {
         dependencies = OnyxSetup.getDependencies(context);
 
         scheduleDependencies = new ScheduleDependencies(context, dependencies);
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        AutoColor.watchScreen(this);
+        AutoColor.update(this);
     }
 }

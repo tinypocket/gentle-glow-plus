@@ -8,6 +8,7 @@ import com.onyx.darie.calin.gentleglowonyxboox.util.MutuallyExclusiveChoice;
 import com.onyx.darie.calin.gentleglowonyxboox.util.Result;
 
 import java.util.Arrays;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
 import io.reactivex.rxjava3.annotations.NonNull;
@@ -124,16 +125,29 @@ public class LightConfigurationEditorImpl<TNativeOutput> implements LightConfigu
                                 })
                                 .doOnNext(s -> latestBrightnessAndWarmth = s.brightnessAndWarmth)
                                 .filter(s -> isCurrentLightConfigurationBoundToBrightnessAndWarmth)
-                                .map(s -> s.brightnessAndWarmth),
+                                .map(s -> keepPresetColor(s.brightnessAndWarmth)),
                         editResumed$
                                 .filter(ignore -> latestBrightnessAndWarmth != null)
-                                .map(ignore -> latestBrightnessAndWarmth)
+                                .map(ignore -> keepPresetColor(latestBrightnessAndWarmth))
                         )
                         .filter(brightnessAndWarmth -> !brightnessAndWarmth.equals(getLightConfigurationChoice().getSelected().brightnessAndWarmth))
                         .map(brightnessAndWarmth ->
                                 getLightConfigurationChoice().cloneAndReplaceSelected(
                                         getLightConfigurationChoice().getSelected().cloneWithBrightnessAndWarmth(brightnessAndWarmth)))
         );
+    }
+
+    private BooleanSupplier isColorAutomatic = () -> false;
+
+    public void setColorAutomatic(BooleanSupplier isColorAutomatic) {
+        this.isColorAutomatic = isColorAutomatic;
+    }
+
+    /** While the sun picks the color, editing a preset must not overwrite the color saved in it. */
+    private BrightnessAndWarmth keepPresetColor(BrightnessAndWarmth current) {
+        if (!isColorAutomatic.getAsBoolean() || !getLightConfigurationChoice().hasChoice()) return current;
+        return new BrightnessAndWarmth(current.brightness,
+                getLightConfigurationChoice().getSelected().brightnessAndWarmth.warmth);
     }
 
     private @NonNull Observable<MutuallyExclusiveChoice<LightConfiguration>> setupReplaceCurrentLightConfiguration() {

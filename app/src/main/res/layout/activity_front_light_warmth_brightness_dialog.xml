@@ -17,6 +17,14 @@
         android:gravity="end"
         android:orientation="horizontal"
         >
+        <CheckBox
+            android:id="@+id/auto_color"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/auto_color"
+            android:visibility="gone"
+            android:layout_marginEnd="16sp"
+            />
         <Button
             android:id="@+id/schedule_button"
             android:layout_width="wrap_content"

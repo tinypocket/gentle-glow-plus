@@ -24,6 +24,11 @@ public class BrightnessAndWarmthToBrightnessAndTemperatureOutputAdapter implemen
                 new Warmth(100 * output.temperature / temperatureRange.getUpper()));
     }
 
+    @Override
+    public boolean sameBrightness(BrightnessAndTemperatureOutput one, BrightnessAndTemperatureOutput other) {
+        return one.brightness == other.brightness;
+    }
+
     public BrightnessAndWarmthToBrightnessAndTemperatureOutputAdapter(
             Range<Integer> brightnessRange,
             Range<Integer> temperatureRange

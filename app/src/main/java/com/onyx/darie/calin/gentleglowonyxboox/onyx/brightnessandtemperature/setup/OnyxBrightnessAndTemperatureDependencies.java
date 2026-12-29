@@ -4,6 +4,7 @@ package com.onyx.darie.calin.gentleglowonyxboox.onyx.brightnessandtemperature.se
 import android.content.Context;
 
 import com.onyx.android.sdk.device.BaseDevice;
+import com.onyx.darie.calin.gentleglowonyxboox.autocolor.AutoColor;
 import com.onyx.darie.calin.gentleglowonyxboox.light.Light;
 import com.onyx.darie.calin.gentleglowonyxboox.light.LightConfigurationChoice;
 import com.onyx.darie.calin.gentleglowonyxboox.light.LightConfigurationEditor;
@@ -39,6 +40,7 @@ public class OnyxBrightnessAndTemperatureDependencies implements Dependencies {
                             OnyxSetup.getOutputRange(context, BaseDevice.LIGHT_TYPE_CTM_TEMPERATURE)),
                     new FileStorage<>(context.getFilesDir(), "onyxSlider.json")
             );
+            onyxLight.setColorAdjustment(asked -> AutoColor.adjust(context, asked));
         }
         return onyxLight;
     }
@@ -46,10 +48,12 @@ public class OnyxBrightnessAndTemperatureDependencies implements Dependencies {
     @Override
     public LightConfigurationEditor getLightConfigurationEditor() {
         if (onyxLightConfigurationEditor == null) {
-            onyxLightConfigurationEditor = new LightConfigurationEditorImpl<BrightnessAndTemperatureOutput>(
+            LightConfigurationEditorImpl<BrightnessAndTemperatureOutput> editor = new LightConfigurationEditorImpl<>(
                     getLightImplementation(),
                     new FileStorage<LightConfigurationChoice>(context.getFilesDir(), "`lightConfigurations`.json")
             );
+            editor.setColorAutomatic(() -> AutoColor.isOn(context));
+            onyxLightConfigurationEditor = editor;
         }
         return onyxLightConfigurationEditor;
     }

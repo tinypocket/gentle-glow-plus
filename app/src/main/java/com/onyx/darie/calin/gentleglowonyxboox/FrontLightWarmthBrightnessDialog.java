@@ -15,6 +15,7 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.PopupMenu;
@@ -27,6 +28,7 @@ import android.widget.Toast;
 
 import com.google.android.flexbox.FlexboxLayout;
 import com.onyx.android.sdk.api.device.brightness.BrightnessController;
+import com.onyx.darie.calin.gentleglowonyxboox.autocolor.AutoColor;
 import com.onyx.darie.calin.gentleglowonyxboox.binding.LifecycleAwareSubscription;
 import com.onyx.darie.calin.gentleglowonyxboox.binding.MutuallyExclusiveChoiceGroup;
 import com.onyx.darie.calin.gentleglowonyxboox.light.Brightness;
@@ -158,6 +160,22 @@ public class FrontLightWarmthBrightnessDialog extends Activity {
         bindScheduleSwitch();
 
         bindAddShortcut();
+
+        bindAutoColor();
+    }
+
+    private void bindAutoColor() {
+        if (!AutoColor.isSupported(this)) return;
+        CheckBox autoColor = findViewById(R.id.auto_color);
+        autoColor.setVisibility(View.VISIBLE);
+        autoColor.setChecked(AutoColor.isOn(this));
+        autoColor.setOnCheckedChangeListener((button, checked) -> AutoColor.setOn(this, checked));
+        AutoColor.update(this);
+    }
+
+    /** A color picked by hand stays. */
+    private void stopAutoColor() {
+        ((CheckBox) findViewById(R.id.auto_color)).setChecked(false);
     }
 
     private void bindAddShortcut() {
@@ -302,6 +320,7 @@ public class FrontLightWarmthBrightnessDialog extends Activity {
             }
 
             public void onStartTrackingTouch(SeekBar seekBar) {
+                if (seekBar == warmth) stopAutoColor();
                 lightConfigurationEditor.getStopEditingCurrentLightConfigurationByBindingToCurrentBrightnessAndWarmthRequest$().onNext(0);
             }
 
@@ -315,8 +334,14 @@ public class FrontLightWarmthBrightnessDialog extends Activity {
         decreaseBrightnessButton.setOnClickListener(v -> light.getApplyDeltaBrightnessRequest$().onNext(-1));
         increaseBrightnessButton.setOnClickListener(v -> light.getApplyDeltaBrightnessRequest$().onNext(+1));
 
-        decreaseWarmthButton.setOnClickListener(v -> light.getApplyDeltaWarmthRequest$().onNext(-1));
-        increaseWarmthButton.setOnClickListener(v -> light.getApplyDeltaWarmthRequest$().onNext(+1));
+        decreaseWarmthButton.setOnClickListener(v -> {
+            stopAutoColor();
+            light.getApplyDeltaWarmthRequest$().onNext(-1);
+        });
+        increaseWarmthButton.setOnClickListener(v -> {
+            stopAutoColor();
+            light.getApplyDeltaWarmthRequest$().onNext(+1);
+        });
     }
 
     private void onBrightnessAndWarmthChanged(BrightnessAndWarmth brightnessAndWarmth) {
