@@ -29,6 +29,7 @@ import android.widget.Toast;
 import com.google.android.flexbox.FlexboxLayout;
 import com.onyx.android.sdk.api.device.brightness.BrightnessController;
 import com.onyx.darie.calin.gentleglowonyxboox.autocolor.AutoColor;
+import com.onyx.darie.calin.gentleglowonyxboox.autocolor.RangeDialog;
 import com.onyx.darie.calin.gentleglowonyxboox.binding.LifecycleAwareSubscription;
 import com.onyx.darie.calin.gentleglowonyxboox.binding.MutuallyExclusiveChoiceGroup;
 import com.onyx.darie.calin.gentleglowonyxboox.light.Brightness;
@@ -169,7 +170,13 @@ public class FrontLightWarmthBrightnessDialog extends Activity {
         CheckBox autoColor = findViewById(R.id.auto_color);
         autoColor.setVisibility(View.VISIBLE);
         autoColor.setChecked(AutoColor.isOn(this));
-        autoColor.setOnCheckedChangeListener((button, checked) -> AutoColor.setOn(this, checked));
+        View range = findViewById(R.id.auto_color_range);
+        range.setVisibility(autoColor.isChecked() ? View.VISIBLE : View.GONE);
+        range.setOnClickListener(v -> RangeDialog.show(this));
+        autoColor.setOnCheckedChangeListener((button, checked) -> {
+            range.setVisibility(checked ? View.VISIBLE : View.GONE);
+            AutoColor.setOn(this, checked);
+        });
         AutoColor.update(this);
     }
 

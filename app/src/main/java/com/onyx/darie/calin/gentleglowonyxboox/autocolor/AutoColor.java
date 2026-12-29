@@ -44,6 +44,24 @@ public class AutoColor {
         update(context);
     }
 
+    /** The warmth used in daytime, in percent. */
+    public static int dayWarmth(Context context) {
+        return context.getSharedPreferences("autocolor", Context.MODE_PRIVATE)
+                .getInt("day", ColorCurve.DEFAULT_DAY);
+    }
+
+    /** The warmth used at night, in percent. */
+    public static int nightWarmth(Context context) {
+        return context.getSharedPreferences("autocolor", Context.MODE_PRIVATE)
+                .getInt("night", ColorCurve.DEFAULT_NIGHT);
+    }
+
+    public static void setRange(Context context, int day, int night) {
+        context.getSharedPreferences("autocolor", Context.MODE_PRIVATE).edit()
+                .putInt("day", day).putInt("night", night).apply();
+        update(context);
+    }
+
     /** Without a location, sunrise is taken as 07:00 and sunset as 18:00. */
     public static int warmthNow(Context context) {
         LocalTime sunrise = null;
@@ -55,7 +73,8 @@ public class AutoColor {
         }
         return ColorCurve.warmth(LocalTime.now(),
                 sunrise != null ? sunrise : LocalTime.of(7, 0),
-                sunset != null ? sunset : LocalTime.of(18, 0));
+                sunset != null ? sunset : LocalTime.of(18, 0),
+                dayWarmth(context), nightWarmth(context));
     }
 
     /** What to actually send to the light when asked for this. */

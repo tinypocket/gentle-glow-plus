@@ -4,15 +4,15 @@ import java.time.LocalTime;
 
 /** Warmth in percent for a time of day: cool by day, warmer from late afternoon, warmest at night. */
 public class ColorCurve {
-    static final int DAY = 10;
-    static final int NIGHT = 90;
+    public static final int DEFAULT_DAY = 10;
+    public static final int DEFAULT_NIGHT = 90;
 
     private ColorCurve() {}
 
-    public static int warmth(LocalTime now, LocalTime sunrise, LocalTime sunset) {
+    public static int warmth(LocalTime now, LocalTime sunrise, LocalTime sunset, int day, int night) {
         double morning = 1 - ease(minutesSince(sunrise, now), -30, 90);
         double evening = ease(minutesSince(sunset, now), -150, 60);
-        return (int) Math.round(DAY + (NIGHT - DAY) * Math.max(morning, evening));
+        return (int) Math.round(day + (night - day) * Math.max(morning, evening));
     }
 
     private static double minutesSince(LocalTime then, LocalTime now) {

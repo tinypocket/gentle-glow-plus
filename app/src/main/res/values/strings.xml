@@ -39,4 +39,8 @@
     <string name="add_default_shortcut">Add Default shortcut</string>
     <string name="location_preset">Use this preset at a place…</string>
     <string name="auto_color">Auto color</string>
+    <string name="range">Range</string>
+    <string name="auto_color_range">Auto color range</string>
+    <string name="day_warmth">Daytime (coolest): %1$d / 100</string>
+    <string name="night_warmth">Night (warmest): %1$d / 100</string>
 </resources>
